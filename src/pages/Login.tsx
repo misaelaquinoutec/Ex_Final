@@ -2,8 +2,23 @@ import axios from 'axios';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import type { ApiErrorResponse, LoginResponse } from '../types/api';
+import { api } from '../utils/api';
+import { saveToken } from '../utils/auth';
 
-const API_URL = import.meta.env.VITE_API_URL;
+function extractJwt(data: LoginResponse): string | null {
+  const candidate =
+    data.token ??
+    data.jwt ??
+    data.accessToken ??
+    data.access_token ??
+    data.data?.token ??
+    data.data?.jwt ??
+    data.data?.accessToken ??
+    data.data?.access_token;
+
+  return typeof candidate === 'string' && candidate.trim() ? candidate.trim() : null;
+}
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -23,17 +38,26 @@ export function LoginPage() {
 
     setLoading(true);
     try {
-      const res = await axios.post<{ token: string }>(`${API_URL}/api/auth/login`, {
+      const res = await api.post<LoginResponse>('/auth/login', {
         email: email.trim(),
         password,
       });
-      localStorage.setItem('token', res.data.token);
+      const token = extractJwt(res.data);
+      if (!token) {
+        setError('No se recibió un token JWT válido.');
+        return;
+      }
+      saveToken(token);
       navigate('/', { replace: true });
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.status === 401) {
+      if (axios.isAxiosError<ApiErrorResponse>(err) && err.response?.status === 401) {
         setError('Credenciales incorrectas.');
-      } else if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || 'No se pudo iniciar sesión.');
+      } else if (axios.isAxiosError<ApiErrorResponse>(err)) {
+        setError(
+          err.response?.data?.message ||
+            err.response?.data?.error ||
+            'No se pudo iniciar sesión.'
+        );
       } else {
         setError('Ocurrió un error inesperado.');
       }

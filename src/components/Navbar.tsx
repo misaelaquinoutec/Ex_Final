@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { removeToken } from '../utils/auth';
 
 interface NavbarProps {
   title: string;
@@ -9,7 +10,7 @@ export function Navbar({ title, homePath }: NavbarProps) {
   const navigate = useNavigate();
 
   function handleLogout() {
-    localStorage.removeItem('token');
+    removeToken();
     navigate('/login', { replace: true });
   }
 

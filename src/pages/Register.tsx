@@ -2,8 +2,9 @@ import axios from 'axios';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import type { ApiErrorResponse } from '../types/api';
+import { api } from '../utils/api';
 
-const API_URL = import.meta.env.VITE_API_URL;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ASCII_PASS_REGEX = /^[ -~]{8,72}$/;
 
@@ -36,15 +37,19 @@ export function RegisterPage() {
 
     setLoading(true);
     try {
-      await axios.post(`${API_URL}/api/auth/register`, {
+      await api.post('/auth/register', {
         name: name.trim(),
         email: email.trim(),
         password,
       });
       navigate('/login', { replace: true });
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        setApiError(err.response?.data?.message || 'No se pudo completar el registro.');
+      if (axios.isAxiosError<ApiErrorResponse>(err)) {
+        setApiError(
+          err.response?.data?.message ||
+            err.response?.data?.error ||
+            'No se pudo completar el registro.'
+        );
       } else {
         setApiError('Ocurrió un error inesperado.');
       }

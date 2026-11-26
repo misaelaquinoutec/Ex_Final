@@ -2,37 +2,31 @@ import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ItemCard } from '../components/ItemCard';
-import type { ResourceItem } from '../components/ItemCard';
 import { Navbar } from '../components/Navbar';
 import { Pagination } from '../components/Pagination';
-
-const API_URL = import.meta.env.VITE_API_URL;
-
-interface PaginatedResponse {
-  items: ResourceItem[];
-  page: number;
-  size: number;
-  totalItems: number;
-  totalPages: number;
-}
+import type { PaginatedResponse, ResourceItem } from '../types/api';
+import { api } from '../utils/api';
+import { removeToken } from '../utils/auth';
 
 export function DashboardPage() {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<PaginatedResponse | null>(null);
+  const [data, setData] = useState<PaginatedResponse<ResourceItem> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    let active = true;
+  function handlePageChange(nextPage: number) {
     setLoading(true);
     setError('');
+    setPage(nextPage);
+  }
 
-    const token = localStorage.getItem('token');
-    axios
-      .get<PaginatedResponse>(`${API_URL}/api/spaces`, {
+  useEffect(() => {
+    let active = true;
+
+    api
+      .get<PaginatedResponse<ResourceItem>>('/spaces', {
         params: { page, size: 5 },
-        headers: { Authorization: `Bearer ${token}` },
       })
       .then((res) => {
         if (active) setData(res.data);
@@ -40,7 +34,7 @@ export function DashboardPage() {
       .catch((err) => {
         if (!active) return;
         if (axios.isAxiosError(err) && err.response?.status === 401) {
-          localStorage.removeItem('token');
+          removeToken();
           navigate('/login', { replace: true });
           return;
         }
@@ -57,7 +51,7 @@ export function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Navbar title="Titulo" homePath="/obras" />
+      <Navbar title="Biblioteca" homePath="/" />
 
       <main className="mx-auto max-w-4xl px-6 py-8">
         <h1 className="mb-6 text-2xl font-bold text-slate-900">
@@ -89,8 +83,9 @@ export function DashboardPage() {
             <Pagination
               page={data.page}
               totalPages={data.totalPages}
-              isEmpty={data.items.length === 0 || data.totalPages === 0}
-              onPageChange={setPage}
+              itemsCount={data.items.length}
+              disabled={loading}
+              onPageChange={handlePageChange}
             />
           </>
         ) : null}
