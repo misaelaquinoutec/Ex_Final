@@ -45,11 +45,15 @@ export function RegisterPage() {
       navigate('/login', { replace: true });
     } catch (err) {
       if (axios.isAxiosError<ApiErrorResponse>(err)) {
-        setApiError(
-          err.response?.data?.message ||
-            err.response?.data?.error ||
-            'No se pudo completar el registro.'
-        );
+        if (err.response?.data?.code === 'EMAIL_EXISTS' || err.response?.status === 409) {
+          setApiError('Este correo ya está registrado.');
+        } else {
+          setApiError(
+            err.response?.data?.message ||
+              err.response?.data?.error ||
+              'No se pudo completar el registro.'
+          );
+        }
       } else {
         setApiError('Ocurrió un error inesperado.');
       }

@@ -1,25 +1,40 @@
-export interface ResourceItem {
+export interface Material {
   id: number;
-  title?: string;
-  name?: string;
-  author?: string;
-  description?: string;
-  category?: string;
-  type?: string;
-  location?: string;
-  capacity?: number;
-  available?: boolean;
-  availableCopies?: number;
-  totalCopies?: number;
-  status?: string;
+  title: string;
+  author: string;
+  category: string;
+  availableCopies: number;
+  description: string;
 }
 
-export interface PaginatedResponse<T = ResourceItem> {
+export type ResourceItem = Material;
+
+export type LoanStatus = 'ACTIVE' | 'RETURNED';
+
+export interface Loan {
+  id: number;
+  resourceId: number;
+  resourceName: string;
+  days: number;
+  status: LoanStatus;
+}
+
+export interface CreateLoanRequest {
+  days: number;
+}
+
+export interface PaginatedResponse<T = Material> {
   items: T[];
   page: number;
   size: number;
   totalItems: number;
   totalPages: number;
+}
+
+export interface RegisterResponse {
+  id: number;
+  name: string;
+  email: string;
 }
 
 export interface LoginResponse {
@@ -36,6 +51,7 @@ export interface LoginResponse {
 }
 
 export interface ApiErrorResponse {
+  code?: string;
   message?: string;
   error?: string;
 }

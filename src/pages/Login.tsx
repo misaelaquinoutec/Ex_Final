@@ -48,7 +48,7 @@ export function LoginPage() {
         return;
       }
       saveToken(token);
-      navigate('/', { replace: true });
+      navigate('/materials', { replace: true });
     } catch (err) {
       if (axios.isAxiosError<ApiErrorResponse>(err) && err.response?.status === 401) {
         setError('Credenciales incorrectas.');
